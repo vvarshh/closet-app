@@ -18,7 +18,7 @@ export interface OutfitItem {
   wardrobeItem: {
     id: string;
     name: string;
-    category: string;
+    category: Category;
     photoUri: string | null;
   };
 }
@@ -38,7 +38,7 @@ export interface WrappedStats {
   outfitsLogged: number;
   outfitsLastWeek: number;
   mostWorn: { item: WardrobeItem; daysWorn: number } | null;
-  vibeBreakdown: { vibe: string; count: number; pct: number }[];
+  vibeBreakdown: { vibe: Vibe; count: number; pct: number }[];
   topCombo: { items: { name: string; photoUri: string | null }[] } | null;
   underused: WardrobeItem[];
   colorInsight: string;
