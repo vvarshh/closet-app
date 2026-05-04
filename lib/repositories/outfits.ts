@@ -1,0 +1,104 @@
+// lib/repositories/outfits.ts
+import * as Crypto from 'expo-crypto';
+import { getDb } from '../db';
+import { Outfit, Vibe } from '../types';
+
+async function getOutfitItems(outfitId: string) {
+  const db = getDb();
+  return db.getAllAsync<any>(`
+    SELECT oi.id, wi.id as wi_id, wi.name, wi.category, wi.photo_uri
+    FROM outfit_items oi
+    JOIN wardrobe_items wi ON wi.id = oi.wardrobe_item_id
+    WHERE oi.outfit_id = ?
+  `, [outfitId]);
+}
+
+function rowToOutfit(row: any, itemRows: any[]): Outfit {
+  return {
+    id: row.id,
+    date: row.date,
+    photoUri: row.photo_uri,
+    vibe: row.vibe as Vibe,
+    confidence: row.confidence,
+    notes: row.notes,
+    items: itemRows.map(i => ({
+      id: i.id,
+      wardrobeItem: { id: i.wi_id, name: i.name, category: i.category, photoUri: i.photo_uri },
+    })),
+  };
+}
+
+export async function getOutfitsByMonth(year: number, month: number): Promise<Outfit[]> {
+  const db = getDb();
+  const start = `${year}-${String(month + 1).padStart(2, '0')}-01`;
+  const nextMonth = month === 11 ? 0 : month + 1;
+  const nextYear = month === 11 ? year + 1 : year;
+  const end = `${nextYear}-${String(nextMonth + 1).padStart(2, '0')}-01`;
+  const rows = await db.getAllAsync<any>(
+    `SELECT * FROM outfits WHERE date >= ? AND date < ? ORDER BY date DESC`,
+    [start, end]
+  );
+  return Promise.all(rows.map(async row => rowToOutfit(row, await getOutfitItems(row.id))));
+}
+
+export async function getRecentOutfits(limit = 20): Promise<Outfit[]> {
+  const db = getDb();
+  const rows = await db.getAllAsync<any>(`SELECT * FROM outfits ORDER BY date DESC LIMIT ?`, [limit]);
+  return Promise.all(rows.map(async row => rowToOutfit(row, await getOutfitItems(row.id))));
+}
+
+export async function createOutfit(
+  vibe: Vibe,
+  confidence: number,
+  wardrobeItemIds: string[],
+  photoUri: string | null,
+  notes = ''
+): Promise<Outfit> {
+  const db = getDb();
+  const id = Crypto.randomUUID();
+  await db.runAsync(
+    'INSERT INTO outfits (id, vibe, confidence, photo_uri, notes) VALUES (?, ?, ?, ?, ?)',
+    [id, vibe, confidence, photoUri, notes]
+  );
+  for (const wiId of wardrobeItemIds) {
+    await db.runAsync(
+      'INSERT INTO outfit_items (id, outfit_id, wardrobe_item_id) VALUES (?, ?, ?)',
+      [Crypto.randomUUID(), id, wiId]
+    );
+  }
+  const row = await db.getFirstAsync<any>('SELECT * FROM outfits WHERE id = ?', [id]);
+  return rowToOutfit(row!, await getOutfitItems(id));
+}
+
+export async function deleteOutfit(id: string): Promise<void> {
+  await getDb().runAsync('DELETE FROM outfits WHERE id = ?', [id]);
+}
+
+export async function getStreak(): Promise<{ current: number; best: number }> {
+  const db = getDb();
+  const rows = await db.getAllAsync<any>(
+    `SELECT DISTINCT date(date) as day FROM outfits ORDER BY day DESC`
+  );
+  if (rows.length === 0) return { current: 0, best: 0 };
+
+  const days: string[] = rows.map((r: any) => r.day as string);
+  const today = new Date().toISOString().split('T')[0];
+  const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+
+  if (days[0] !== today && days[0] !== yesterday) return { current: 0, best: 0 };
+
+  let streak = 1;
+  let best = 1;
+  for (let i = 1; i < days.length; i++) {
+    const prev = new Date(days[i - 1]);
+    const curr = new Date(days[i]);
+    const diff = Math.round((prev.getTime() - curr.getTime()) / 86400000);
+    if (diff === 1) {
+      streak++;
+      if (streak > best) best = streak;
+    } else {
+      break;
+    }
+  }
+  return { current: streak, best };
+}
