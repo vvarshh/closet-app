@@ -26,7 +26,7 @@ export const CREATE_OUTFIT_ITEMS = `
   CREATE TABLE IF NOT EXISTS outfit_items (
     id TEXT PRIMARY KEY NOT NULL,
     outfit_id TEXT NOT NULL REFERENCES outfits(id) ON DELETE CASCADE,
-    wardrobe_item_id TEXT NOT NULL REFERENCES wardrobe_items(id)
+    wardrobe_item_id TEXT NOT NULL REFERENCES wardrobe_items(id) ON DELETE CASCADE
   );
 `;
 

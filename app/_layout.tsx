@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { View, ActivityIndicator } from 'react-native';
+import { View, ActivityIndicator, Text } from 'react-native';
 import {
   useFonts,
   Fraunces_300Light,
@@ -17,6 +17,7 @@ import { PALETTE } from '@/constants/theme';
 
 export default function RootLayout() {
   const [dbReady, setDbReady] = useState(false);
+  const [dbError, setDbError] = useState<string | null>(null);
   const [fontsLoaded] = useFonts({
     Fraunces_300Light,
     Fraunces_300Light_Italic,
@@ -29,8 +30,20 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
-    initDb().then(() => setDbReady(true));
+    initDb()
+      .then(() => setDbReady(true))
+      .catch((e) => setDbError(String(e)));
   }, []);
+
+  if (dbError) {
+    return (
+      <View style={{ flex: 1, backgroundColor: PALETTE.cream, alignItems: 'center', justifyContent: 'center', padding: 24 }}>
+        <Text style={{ fontFamily: 'Inter_400Regular', fontSize: 14, color: '#C8654A', textAlign: 'center' }}>
+          Failed to open database.{'\n'}{dbError}
+        </Text>
+      </View>
+    );
+  }
 
   if (!fontsLoaded || !dbReady) {
     return (
