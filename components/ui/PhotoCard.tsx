@@ -14,7 +14,8 @@ interface PhotoCardProps {
 async function saveImageLocally(uri: string): Promise<string> {
   const dir = `${FileSystem.documentDirectory}closet-photos/`;
   await FileSystem.makeDirectoryAsync(dir, { intermediates: true });
-  const filename = uri.split('/').pop() ?? `${Date.now()}.jpg`;
+  const ext = uri.split('.').pop()?.toLowerCase() ?? 'jpg';
+  const filename = `${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
   const dest = `${dir}${filename}`;
   await FileSystem.copyAsync({ from: uri, to: dest });
   return dest;
