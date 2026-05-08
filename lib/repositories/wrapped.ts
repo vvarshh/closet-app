@@ -35,45 +35,53 @@ export async function computeWrappedStats(weekOffset = 0): Promise<WrappedStats>
   const total = thisWeekRows.length || 1;
   const vibeBreakdown = Object.entries(vibeCounts)
     .sort((a, b) => b[1] - a[1])
-    .map(([vibe, count]) => ({ vibe, count, pct: Math.round((count / total) * 100) }));
+    .map(([vibe, count]) => ({ vibe: vibe as import('../types').Vibe, count, pct: Math.round((count / total) * 100) }));
+
+  // Fetch all outfit items for this week in one query
+  const weekOutfitIds = thisWeekRows.map((o: any) => o.id);
+  const allWeekItems: any[] = weekOutfitIds.length > 0
+    ? await db.getAllAsync<any>(
+        `SELECT oi.outfit_id, wi.id, wi.name, wi.photo_uri, wi.category, wi.tags, wi.created_at
+         FROM outfit_items oi
+         JOIN wardrobe_items wi ON wi.id = oi.wardrobe_item_id
+         WHERE oi.outfit_id IN (${weekOutfitIds.map(() => '?').join(',')})
+         ORDER BY wi.id`,
+        weekOutfitIds
+      )
+    : [];
 
   // Most worn item this week
-  const itemWears: Record<string, { name: string; photoUri: string | null; category: string; count: number }> = {};
-  for (const o of thisWeekRows) {
-    const items = await db.getAllAsync<any>(
-      `SELECT wi.* FROM outfit_items oi JOIN wardrobe_items wi ON wi.id = oi.wardrobe_item_id WHERE oi.outfit_id = ?`,
-      [o.id]
-    );
-    for (const i of items) {
-      if (!itemWears[i.id]) itemWears[i.id] = { name: i.name, photoUri: i.photo_uri, category: i.category, count: 0 };
-      itemWears[i.id].count++;
-    }
+  const itemWears: Record<string, { row: any; count: number }> = {};
+  for (const i of allWeekItems) {
+    if (!itemWears[i.id]) itemWears[i.id] = { row: i, count: 0 };
+    itemWears[i.id].count++;
   }
-  const topEntry = Object.entries(itemWears).sort((a, b) => b[1].count - a[1].count)[0] ?? null;
+  const topEntry = Object.values(itemWears).sort((a, b) => b.count - a.count)[0] ?? null;
   const mostWorn = topEntry ? {
     item: {
-      id: topEntry[0],
-      name: topEntry[1].name,
-      photoUri: topEntry[1].photoUri,
-      category: topEntry[1].category,
-      tags: '',
-      createdAt: '',
-      wearCount: topEntry[1].count,
+      id: topEntry.row.id,
+      name: topEntry.row.name,
+      photoUri: topEntry.row.photo_uri,
+      category: topEntry.row.category,
+      tags: topEntry.row.tags,
+      createdAt: topEntry.row.created_at,
+      wearCount: topEntry.count,
       lastWorn: null,
     } as WardrobeItem,
-    daysWorn: topEntry[1].count,
+    daysWorn: topEntry.count,
   } : null;
 
-  // Top combo (most repeated exact item set)
+  // Top combo (most repeated exact item set per outfit)
   const combos: Record<string, { items: { name: string; photoUri: string | null }[]; count: number }> = {};
-  for (const o of thisWeekRows) {
-    const items = await db.getAllAsync<any>(
-      `SELECT wi.id, wi.name, wi.photo_uri FROM outfit_items oi JOIN wardrobe_items wi ON wi.id = oi.wardrobe_item_id WHERE oi.outfit_id = ? ORDER BY wi.id`,
-      [o.id]
-    );
-    if (items.length === 0) continue;
-    const key = items.map((i: any) => i.id).join(',');
-    if (!combos[key]) combos[key] = { items: items.map((i: any) => ({ name: i.name, photoUri: i.photo_uri })), count: 0 };
+  const itemsByOutfit: Record<string, any[]> = {};
+  for (const i of allWeekItems) {
+    if (!itemsByOutfit[i.outfit_id]) itemsByOutfit[i.outfit_id] = [];
+    itemsByOutfit[i.outfit_id].push(i);
+  }
+  for (const outfitItems of Object.values(itemsByOutfit)) {
+    if (outfitItems.length === 0) continue;
+    const key = outfitItems.map(i => i.id).join(',');
+    if (!combos[key]) combos[key] = { items: outfitItems.map(i => ({ name: i.name, photoUri: i.photo_uri })), count: 0 };
     combos[key].count++;
   }
   const topComboEntry = Object.values(combos).filter(c => c.count > 1).sort((a, b) => b.count - a.count)[0] ?? null;

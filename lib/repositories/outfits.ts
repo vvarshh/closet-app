@@ -23,7 +23,7 @@ function rowToOutfit(row: any, itemRows: any[]): Outfit {
     notes: row.notes,
     items: itemRows.map(i => ({
       id: i.id,
-      wardrobeItem: { id: i.wi_id, name: i.name, category: i.category, photoUri: i.photo_uri },
+      wardrobeItem: { id: i.wi_id, name: i.name, category: i.category as import('../types').Category, photoUri: i.photo_uri },
     })),
   };
 }
@@ -57,7 +57,7 @@ export async function createOutfit(
   const db = getDb();
   const id = Crypto.randomUUID();
   await db.runAsync(
-    'INSERT INTO outfits (id, vibe, confidence, photo_uri, notes) VALUES (?, ?, ?, ?, ?)',
+    "INSERT INTO outfits (id, date, vibe, confidence, photo_uri, notes) VALUES (?, datetime('now'), ?, ?, ?, ?)",
     [id, vibe, confidence, photoUri, notes]
   );
   for (const wiId of wardrobeItemIds) {
@@ -74,6 +74,12 @@ export async function deleteOutfit(id: string): Promise<void> {
   await getDb().runAsync('DELETE FROM outfits WHERE id = ?', [id]);
 }
 
+function dayDiff(a: string, b: string): number {
+  const da = new Date(a + 'T12:00:00Z');
+  const db2 = new Date(b + 'T12:00:00Z');
+  return Math.round((da.getTime() - db2.getTime()) / 86400000);
+}
+
 export async function getStreak(): Promise<{ current: number; best: number }> {
   const db = getDb();
   const rows = await db.getAllAsync<any>(
@@ -85,20 +91,21 @@ export async function getStreak(): Promise<{ current: number; best: number }> {
   const today = new Date().toISOString().split('T')[0];
   const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
 
-  if (days[0] !== today && days[0] !== yesterday) return { current: 0, best: 0 };
-
-  let streak = 1;
-  let best = 1;
-  for (let i = 1; i < days.length; i++) {
-    const prev = new Date(days[i - 1]);
-    const curr = new Date(days[i]);
-    const diff = Math.round((prev.getTime() - curr.getTime()) / 86400000);
-    if (diff === 1) {
-      streak++;
-      if (streak > best) best = streak;
-    } else {
-      break;
+  let current = 0;
+  if (days[0] === today || days[0] === yesterday) {
+    current = 1;
+    for (let i = 1; i < days.length; i++) {
+      if (dayDiff(days[i - 1], days[i]) === 1) { current++; } else { break; }
     }
   }
-  return { current: streak, best };
+
+  let best = 0;
+  let run = 1;
+  for (let i = 1; i < days.length; i++) {
+    if (dayDiff(days[i - 1], days[i]) === 1) { run++; } else { if (run > best) best = run; run = 1; }
+  }
+  if (run > best) best = run;
+  best = Math.max(best, current);
+
+  return { current, best };
 }
