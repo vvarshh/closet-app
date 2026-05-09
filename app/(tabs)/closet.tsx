@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { View, Text, ScrollView, TextInput, TouchableOpacity, SafeAreaView } from 'react-native';
 import { PALETTE, FONTS } from '@/constants/theme';
 import { Chip } from '@/components/ui/Chip';
@@ -11,26 +11,29 @@ const CATS = ['all', 'Top', 'Bottom', 'Shoes', 'Outer', 'Accessory'] as const;
 
 export default function ClosetScreen() {
   const [items, setItems] = useState<WardrobeItem[]>([]);
-  const [filter, setFilter] = useState<string>('all');
+  const [filter, setFilter] = useState<typeof CATS[number]>('all');
   const [search, setSearch] = useState('');
   const [showAdd, setShowAdd] = useState(false);
 
   const load = useCallback(() => getAllWardrobeItems().then(setItems), []);
   useEffect(() => { load(); }, [load]);
 
-  const filtered = items.filter(i => {
+  const filtered = useMemo(() => items.filter(i => {
     const matchCat = filter === 'all' || i.category === filter;
     const matchSearch = i.name.toLowerCase().includes(search.toLowerCase());
     return matchCat && matchSearch;
-  });
+  }), [items, filter, search]);
 
-  const unworn30 = items.filter(i => {
-    if (!i.lastWorn) return true;
-    return new Date(i.lastWorn) < new Date(Date.now() - 30 * 86400000);
-  }).length;
+  const unworn30 = useMemo(() => {
+    const cutoff = Date.now() - 30 * 86400000;
+    return items.filter(i => !i.lastWorn || new Date(i.lastWorn).getTime() < cutoff).length;
+  }, [items]);
 
-  const pairs: [WardrobeItem, WardrobeItem | undefined][] = [];
-  for (let i = 0; i < filtered.length; i += 2) pairs.push([filtered[i], filtered[i + 1]]);
+  const pairs = useMemo(() => {
+    const result: [WardrobeItem, WardrobeItem | undefined][] = [];
+    for (let i = 0; i < filtered.length; i += 2) result.push([filtered[i], filtered[i + 1]]);
+    return result;
+  }, [filtered]);
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: PALETTE.cream }}>
@@ -46,7 +49,7 @@ export default function ClosetScreen() {
           </View>
         </View>
 
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ paddingLeft: 24 }} contentContainerStyle={{ gap: 6, paddingRight: 24 }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6, paddingLeft: 24, paddingRight: 24 }}>
           {CATS.map(c => <Chip key={c} size="sm" active={filter === c} onPress={() => setFilter(c)}>{c}</Chip>)}
         </ScrollView>
 
@@ -64,8 +67,8 @@ export default function ClosetScreen() {
         </View>
 
         <View style={{ paddingHorizontal: 24, gap: 10 }}>
-          {pairs.map((pair, i) => (
-            <View key={i} style={{ flexDirection: 'row', gap: 10 }}>
+          {pairs.map((pair) => (
+            <View key={pair[0].id} style={{ flexDirection: 'row', gap: 10 }}>
               <View style={{ flex: 1 }}><WardrobeItemCard item={pair[0]} /></View>
               <View style={{ flex: 1 }}>{pair[1] ? <WardrobeItemCard item={pair[1]} /> : null}</View>
             </View>
@@ -75,6 +78,8 @@ export default function ClosetScreen() {
 
       <TouchableOpacity
         onPress={() => setShowAdd(true)}
+        accessibilityLabel="Add item to closet"
+        accessibilityRole="button"
         style={{ position: 'absolute', bottom: 96, right: 20, width: 56, height: 56, borderRadius: 28, backgroundColor: PALETTE.ink, alignItems: 'center', justifyContent: 'center', shadowColor: '#000', shadowOffset: { width: 0, height: 8 }, shadowOpacity: 0.25, shadowRadius: 12, elevation: 8 }}
       >
         <Text style={{ fontSize: 28, color: PALETTE.cream, lineHeight: 32 }}>+</Text>

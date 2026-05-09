@@ -1,8 +1,9 @@
+import { memo } from 'react';
 import { View, Text, Image } from 'react-native';
 import { PALETTE, FONTS } from '@/constants/theme';
 import type { WardrobeItem } from '@/lib/types';
 
-export function WardrobeItemCard({ item }: { item: WardrobeItem }) {
+export const WardrobeItemCard = memo(function WardrobeItemCard({ item }: { item: WardrobeItem }) {
   const isUnderused = item.wearCount < 5;
   return (
     <View style={{ borderRadius: 14, overflow: 'hidden', backgroundColor: PALETTE.paper, borderWidth: 1, borderColor: PALETTE.ink08 }}>
@@ -23,4 +24,4 @@ export function WardrobeItemCard({ item }: { item: WardrobeItem }) {
       </View>
     </View>
   );
-}
+});

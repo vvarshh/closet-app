@@ -17,9 +17,15 @@ export function AddItemSheet({ onClose, onAdded }: { onClose: () => void; onAdde
   async function save() {
     if (!name.trim()) return;
     setSaving(true);
-    await createWardrobeItem(name.trim(), category, photoUri);
-    onAdded();
-    onClose();
+    try {
+      await createWardrobeItem(name.trim(), category, photoUri);
+      onAdded();
+      onClose();
+    } catch (e) {
+      console.error('Failed to add wardrobe item:', e);
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
