@@ -1,8 +1,9 @@
+import { memo, useMemo } from 'react';
 import { View, Text } from 'react-native';
 import { PALETTE, FONTS } from '@/constants/theme';
-import type { Outfit } from '@/lib/types';
+import type { Outfit, Vibe } from '@/lib/types';
 
-const VIBE_COLORS: Record<string, string> = {
+const VIBE_COLORS: Record<Vibe, string> = {
   casual: '#D4C8B5',
   dressy: '#C8654A',
   experimental: '#5A6B4A',
@@ -10,24 +11,29 @@ const VIBE_COLORS: Record<string, string> = {
   lazy: '#D4A89C',
 };
 
-export function CalendarGrid({ year, month, outfits }: { year: number; month: number; outfits: Outfit[] }) {
-  const firstDay = new Date(year, month, 1).getDay();
-  const daysInMonth = new Date(year, month + 1, 0).getDate();
+export const CalendarGrid = memo(function CalendarGrid({ year, month, outfits }: { year: number; month: number; outfits: Outfit[] }) {
   const today = new Date();
 
-  const outfitByDay: Record<number, Outfit> = {};
-  for (const o of outfits) {
-    const d = new Date(o.date);
-    if (d.getFullYear() === year && d.getMonth() === month) outfitByDay[d.getDate()] = o;
-  }
-
-  const cells: (number | null)[] = [...Array(firstDay).fill(null), ...Array.from({ length: daysInMonth }, (_, i) => i + 1)];
+  const { outfitByDay, cells } = useMemo(() => {
+    const firstDay = new Date(year, month, 1).getDay();
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const byDay: Record<number, Outfit> = {};
+    for (const o of outfits) {
+      const d = new Date(o.date);
+      if (d.getFullYear() === year && d.getMonth() === month) byDay[d.getDate()] = o;
+    }
+    const c: (number | null)[] = [
+      ...Array(firstDay).fill(null),
+      ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
+    ];
+    return { outfitByDay: byDay, cells: c };
+  }, [year, month, outfits]);
 
   return (
     <View style={{ paddingHorizontal: 24, paddingBottom: 24 }}>
       <View style={{ flexDirection: 'row', flexWrap: 'wrap' }}>
         {['S','M','T','W','T','F','S'].map((d, i) => (
-          <View key={i} style={{ width: '14.28%', alignItems: 'center', marginBottom: 6 }}>
+          <View key={`h-${d}-${i}`} style={{ width: '14.28%', alignItems: 'center', marginBottom: 6 }}>
             <Text style={{ fontFamily: FONTS.mono, fontSize: 9, color: PALETTE.ink40, letterSpacing: 1 }}>{d}</Text>
           </View>
         ))}
@@ -39,7 +45,7 @@ export function CalendarGrid({ year, month, outfits }: { year: number; month: nu
             <View key={day} style={{ width: '14.28%', padding: 3 }}>
               <View style={{
                 aspectRatio: 1, borderRadius: 6,
-                backgroundColor: outfit ? (VIBE_COLORS[outfit.vibe] ?? '#D4C8B5') : 'transparent',
+                backgroundColor: outfit ? VIBE_COLORS[outfit.vibe] : 'transparent',
                 borderWidth: isToday ? 2 : outfit ? 0 : 1,
                 borderColor: isToday ? PALETTE.ink : PALETTE.ink15,
                 borderStyle: (!outfit && !isToday) ? 'dashed' : undefined,
@@ -53,4 +59,4 @@ export function CalendarGrid({ year, month, outfits }: { year: number; month: nu
       </View>
     </View>
   );
-}
+});
