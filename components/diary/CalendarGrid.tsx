@@ -19,7 +19,7 @@ export const CalendarGrid = memo(function CalendarGrid({ year, month, outfits }:
     const daysInMonth = new Date(year, month + 1, 0).getDate();
     const byDay: Record<number, Outfit> = {};
     for (const o of outfits) {
-      const d = new Date(o.date);
+      const d = new Date(o.date.substring(0, 10) + 'T12:00:00');
       if (d.getFullYear() === year && d.getMonth() === month) byDay[d.getDate()] = o;
     }
     const c: (number | null)[] = [

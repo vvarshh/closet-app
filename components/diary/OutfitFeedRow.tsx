@@ -3,7 +3,7 @@ import { PALETTE, FONTS } from '@/constants/theme';
 import type { Outfit } from '@/lib/types';
 
 export function OutfitFeedRow({ outfit }: { outfit: Outfit }) {
-  const date = new Date(outfit.date);
+  const date = new Date(outfit.date.substring(0, 10) + 'T12:00:00');
   const dayNum = date.getDate();
   const dayName = date.toLocaleDateString('en-US', { weekday: 'short' }).toUpperCase();
   return (

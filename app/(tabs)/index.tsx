@@ -1,6 +1,6 @@
 // app/(tabs)/index.tsx
 import { useState, useEffect, useRef } from 'react';
-import { ScrollView, View, Text, TouchableOpacity, SafeAreaView } from 'react-native';
+import { ScrollView, View, Text, TouchableOpacity, SafeAreaView, Alert } from 'react-native';
 import { useRouter } from 'expo-router';
 import { PALETTE, FONTS } from '@/constants/theme';
 import { PhotoCard } from '@/components/ui/PhotoCard';
@@ -39,6 +39,9 @@ export default function LogScreen() {
     try {
       await createOutfit(vibe, confidence, items.map(i => i.id), photoUri);
       router.push('/(tabs)/diary');
+    } catch (e) {
+      console.error('Failed to save outfit:', e);
+      Alert.alert('Could not save', 'Something went wrong. Please try again.');
     } finally {
       setSaving(false);
     }

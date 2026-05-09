@@ -38,13 +38,38 @@ export async function getOutfitsByMonth(year: number, month: number): Promise<Ou
     `SELECT * FROM outfits WHERE date >= ? AND date < ? ORDER BY date DESC`,
     [start, end]
   );
-  return Promise.all(rows.map(async row => rowToOutfit(row, await getOutfitItems(row.id))));
+
+  if (rows.length === 0) return [];
+
+  const ids = rows.map((r: any) => r.id);
+  const placeholders = ids.map(() => '?').join(', ');
+  const itemRows = await db.getAllAsync<any>(
+    `SELECT oi.id, oi.outfit_id, wi.id as wi_id, wi.name, wi.category, wi.photo_uri
+     FROM outfit_items oi
+     JOIN wardrobe_items wi ON wi.id = oi.wardrobe_item_id
+     WHERE oi.outfit_id IN (${placeholders})`,
+    ids
+  );
+
+  const itemsByOutfit: Record<string, any[]> = {};
+  for (const ir of itemRows) {
+    if (!itemsByOutfit[ir.outfit_id]) itemsByOutfit[ir.outfit_id] = [];
+    itemsByOutfit[ir.outfit_id].push(ir);
+  }
+
+  return rows.map((r: any) => rowToOutfit(r, itemsByOutfit[r.id] ?? []));
 }
 
 export async function getRecentOutfits(limit = 20): Promise<Outfit[]> {
   const db = getDb();
   const rows = await db.getAllAsync<any>(`SELECT * FROM outfits ORDER BY date DESC LIMIT ?`, [limit]);
   return Promise.all(rows.map(async row => rowToOutfit(row, await getOutfitItems(row.id))));
+}
+
+function localDateTimeString(): string {
+  const now = new Date();
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())} ${pad(now.getHours())}:${pad(now.getMinutes())}:${pad(now.getSeconds())}`;
 }
 
 export async function createOutfit(
@@ -57,8 +82,8 @@ export async function createOutfit(
   const db = getDb();
   const id = Crypto.randomUUID();
   await db.runAsync(
-    "INSERT INTO outfits (id, date, vibe, confidence, photo_uri, notes) VALUES (?, datetime('now'), ?, ?, ?, ?)",
-    [id, vibe, confidence, photoUri, notes]
+    'INSERT INTO outfits (id, date, vibe, confidence, photo_uri, notes) VALUES (?, ?, ?, ?, ?, ?)',
+    [id, localDateTimeString(), vibe, confidence, photoUri, notes]
   );
   for (const wiId of wardrobeItemIds) {
     await db.runAsync(
