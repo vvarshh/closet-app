@@ -18,7 +18,7 @@ export function VibeSlide({ stats }: { stats: WrappedStats }) {
               <Text style={{ fontFamily: FONTS.mono, fontSize: 11, color: 'rgba(245,241,234,0.7)' }}>{v.pct}%</Text>
             </View>
             <View style={{ height: 4, backgroundColor: 'rgba(255,255,255,0.1)', borderRadius: 2, overflow: 'hidden' }}>
-              <View style={{ width: `${v.pct}%`, height: '100%', backgroundColor: VIBE_COLORS[v.vibe] ?? PALETTE.cream }} />
+              <View style={{ width: `${v.pct}%` as `${number}%`, height: '100%', backgroundColor: VIBE_COLORS[v.vibe] ?? PALETTE.cream }} />
             </View>
           </View>
         ))}
