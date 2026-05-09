@@ -42,7 +42,7 @@ export function CalendarGrid({ year, month, outfits }: { year: number; month: nu
                 backgroundColor: outfit ? (VIBE_COLORS[outfit.vibe] ?? '#D4C8B5') : 'transparent',
                 borderWidth: isToday ? 2 : outfit ? 0 : 1,
                 borderColor: isToday ? PALETTE.ink : PALETTE.ink15,
-                borderStyle: outfit ? undefined : 'dashed',
+                borderStyle: (!outfit && !isToday) ? 'dashed' : undefined,
                 alignItems: 'center', justifyContent: 'center',
               }}>
                 <Text style={{ fontFamily: FONTS.mono, fontSize: 9, color: outfit ? PALETTE.cream : PALETTE.ink40 }}>{day}</Text>
