@@ -12,7 +12,7 @@ export function InsightSlide({ stats }: { stats: WrappedStats }) {
         <Text style={{ fontFamily: FONTS.mono, fontSize: 9, color: 'rgba(245,241,234,0.7)', letterSpacing: 2, marginBottom: 6 }}>NEXT WEEK, TRY:</Text>
         <Text style={{ fontFamily: FONTS.displayItalic, fontSize: 18, color: PALETTE.cream, lineHeight: 24 }}>one outfit with the vibe you skipped.</Text>
       </View>
-      <TouchableOpacity onPress={() => router.push('/(tabs)/')} style={{ marginTop: 16, padding: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', borderRadius: 12, alignItems: 'center' }}>
+      <TouchableOpacity onPress={() => router.push('/(tabs)')} style={{ marginTop: 16, padding: 14, borderWidth: 1, borderColor: 'rgba(255,255,255,0.3)', borderRadius: 12, alignItems: 'center' }}>
         <Text style={{ fontFamily: FONTS.bodyMedium, fontSize: 13, color: PALETTE.cream }}>log today's fit →</Text>
       </TouchableOpacity>
     </View>
